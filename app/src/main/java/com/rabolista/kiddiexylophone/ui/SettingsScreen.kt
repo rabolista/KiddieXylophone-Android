@@ -1,0 +1,185 @@
+package com.rabolista.kiddiexylophone.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rabolista.kiddiexylophone.model.Instrument
+import com.rabolista.kiddiexylophone.model.LabelStyle
+import com.rabolista.kiddiexylophone.model.Song
+import com.rabolista.kiddiexylophone.ui.theme.EmojiText
+import com.rabolista.kiddiexylophone.ui.theme.Ink
+import com.rabolista.kiddiexylophone.ui.theme.Muted
+import com.rabolista.kiddiexylophone.ui.theme.Nunito
+
+@Composable
+fun SettingsScreen(app: AppViewModel) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            "Settings",
+            fontFamily = Nunito,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 34.sp,
+            color = Ink,
+            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+        )
+        SectionLabel("Sound")
+        Card {
+            InstrumentRow(app)
+        }
+        SectionLabel("Bar labels")
+        LabelPicker(app)
+        SectionLabel("Progress")
+        Card {
+            InfoRow("Song stars", "${app.progress.totalStars} of ${Song.all.size * 3}")
+            InfoRow("Best Echo score", "${app.progress.bestEcho}")
+            InfoRow("Saved songs", "${app.progress.recordings.size}")
+        }
+        SectionLabel("For grown-ups")
+        Card {
+            Text(
+                "Kiddie Xylophone has no ads, no in-app purchases and no links out of the app. It collects no data: stars, scores and recordings stay on this device.",
+                fontFamily = Nunito,
+                color = Muted,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp),
+        fontFamily = Nunito,
+        fontWeight = FontWeight.SemiBold,
+        color = Muted,
+        fontSize = 14.sp,
+    )
+}
+
+@Composable
+private fun Card(content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White),
+    ) { content() }
+}
+
+@Composable
+private fun InstrumentRow(app: AppViewModel) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = true }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Instrument", fontFamily = Nunito, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
+            EmojiText(app.instrument.emoji, 16.sp)
+            Text(
+                "  ${app.instrument.title}",
+                fontFamily = Nunito,
+                color = Ink,
+            )
+            Icon(Icons.Rounded.ArrowDropDown, contentDescription = null, tint = Muted)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Instrument.entries.forEach { instrument ->
+                DropdownMenuItem(
+                    text = {
+                        Text("${instrument.emoji}  ${instrument.title}", fontFamily = Nunito)
+                    },
+                    onClick = {
+                        app.setInstrument(instrument, preview = false)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelPicker(app: AppViewModel) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .background(Color(0xFFE7E7EA))
+            .padding(4.dp),
+    ) {
+        LabelStyle.entries.forEach { style ->
+            val selected = app.labelStyle == style
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (selected) Color.White else Color.Transparent)
+                    .clickable { app.chooseLabelStyle(style) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    style.title,
+                    fontFamily = Nunito,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = Ink,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, fontFamily = Nunito, color = Ink, modifier = Modifier.weight(1f))
+        Text(value, fontFamily = Nunito, fontWeight = FontWeight.SemiBold, color = Ink)
+    }
+}
