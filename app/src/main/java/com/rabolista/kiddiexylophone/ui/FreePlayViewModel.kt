@@ -85,17 +85,20 @@ class FreePlayViewModel(private val app: AppViewModel) : ViewModel() {
         val recorded = com.rabolista.kiddiexylophone.model.Instrument.fromKey(recording.instrument)
         if (recorded != null) app.setInstrument(recorded, preview = false)
         playback = viewModelScope.launch {
-            val start = System.nanoTime()
-            for (hit in recording.hits) {
-                val elapsed = (System.nanoTime() - start) / 1_000_000_000.0
-                val wait = hit.time - elapsed
-                if (wait > 0) delay((wait * 1000).toLong())
-                if (!isActive) break
-                app.strike(hit.note)
+            try {
+                val start = System.nanoTime()
+                for (hit in recording.hits) {
+                    val elapsed = (System.nanoTime() - start) / 1_000_000_000.0
+                    val wait = hit.time - elapsed
+                    if (wait > 0) delay((wait * 1000).toLong())
+                    if (!isActive) break
+                    app.strike(hit.note)
+                }
+                delay(500)
+            } finally {
+                app.setInstrument(saved, preview = false)
+                if (playingId == recording.id) playingId = null
             }
-            delay(500)
-            app.setInstrument(saved, preview = false)
-            if (playingId == recording.id) playingId = null
         }
     }
 

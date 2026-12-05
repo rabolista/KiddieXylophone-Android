@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.Instrument
 import com.rabolista.kiddiexylophone.ui.theme.Accent
 import com.rabolista.kiddiexylophone.ui.theme.BigButton
@@ -56,28 +57,32 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FreePlayScreen(app: AppViewModel, play: FreePlayViewModel) {
+fun FreePlayScreen(app: AppViewModel, play: FreePlayViewModel, settings: AppSettings) {
     Column(
         Modifier
             .fillMaxSize()
             .padding(bottom = 8.dp),
     ) {
         PlayTitleBar(onMySongs = { play.showRecordings = true })
-        InstrumentPicker(app)
+        InstrumentPicker(
+            selected = settings.instrument,
+            onSelect = { app.setInstrument(it, preview = true) },
+        )
         Spacer(Modifier.height(8.dp))
         XylophoneView(
             app = app,
+            labelStyle = settings.labelStyle,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
             onStrike = play::onStrike,
         )
-        RecorderBar(app, play, Modifier.padding(top = 8.dp))
+        RecorderBar(play, settings, Modifier.padding(top = 8.dp))
     }
     if (play.showRecordings) {
         ModalBottomSheet(onDismissRequest = { play.showRecordings = false }) {
-            RecordingsSheet(app, play)
+            RecordingsSheet(app, play, settings)
         }
     }
     if (play.showSave) {
@@ -136,7 +141,11 @@ private fun PlayTitleBar(onMySongs: () -> Unit) {
 }
 
 @Composable
-private fun RecorderBar(app: AppViewModel, play: FreePlayViewModel, modifier: Modifier = Modifier) {
+private fun RecorderBar(
+    play: FreePlayViewModel,
+    settings: AppSettings,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -170,7 +179,7 @@ private fun RecorderBar(app: AppViewModel, play: FreePlayViewModel, modifier: Mo
                 Color(0xFFE53935),
                 onClick = play::startRecording,
             )
-            val latest = app.progress.recordings.firstOrNull()
+            val latest = settings.progress.recordings.firstOrNull()
             if (latest != null) {
                 Spacer(Modifier.width(12.dp))
                 val playing = play.playingId == latest.id
@@ -186,7 +195,7 @@ private fun RecorderBar(app: AppViewModel, play: FreePlayViewModel, modifier: Mo
 }
 
 @Composable
-private fun RecordingsSheet(app: AppViewModel, play: FreePlayViewModel) {
+private fun RecordingsSheet(app: AppViewModel, play: FreePlayViewModel, settings: AppSettings) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -202,7 +211,7 @@ private fun RecordingsSheet(app: AppViewModel, play: FreePlayViewModel) {
             color = Ink,
         )
         Spacer(Modifier.height(12.dp))
-        if (app.progress.recordings.isEmpty()) {
+        if (settings.progress.recordings.isEmpty()) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -221,7 +230,7 @@ private fun RecordingsSheet(app: AppViewModel, play: FreePlayViewModel) {
                 )
             }
         }
-        app.progress.recordings.forEach { recording ->
+        settings.progress.recordings.forEach { recording ->
             val instrument = Instrument.fromKey(recording.instrument)?.title.orEmpty()
             val playing = play.playingId == recording.id
             Row(

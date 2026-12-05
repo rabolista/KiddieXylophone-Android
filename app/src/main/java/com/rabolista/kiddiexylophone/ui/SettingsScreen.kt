@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.Instrument
 import com.rabolista.kiddiexylophone.model.LabelStyle
 import com.rabolista.kiddiexylophone.model.Song
@@ -41,7 +43,7 @@ import com.rabolista.kiddiexylophone.ui.theme.Muted
 import com.rabolista.kiddiexylophone.ui.theme.Nunito
 
 @Composable
-fun SettingsScreen(app: AppViewModel) {
+fun SettingsScreen(app: AppViewModel, settings: AppSettings) {
     Column(
         Modifier
             .fillMaxSize()
@@ -58,15 +60,15 @@ fun SettingsScreen(app: AppViewModel) {
         )
         SectionLabel("Sound")
         Card {
-            InstrumentRow(app)
+            InstrumentRow(app, settings)
         }
         SectionLabel("Bar labels")
-        LabelPicker(app)
+        LabelPicker(app, settings)
         SectionLabel("Progress")
         Card {
-            InfoRow("Song stars", "${app.progress.totalStars} of ${Song.all.size * 3}")
-            InfoRow("Best Echo score", "${app.progress.bestEcho}")
-            InfoRow("Saved songs", "${app.progress.recordings.size}")
+            InfoRow("Song stars", "${settings.progress.totalStars} of ${Song.all.size * 3}")
+            InfoRow("Best Echo score", "${settings.progress.bestEcho}")
+            InfoRow("Saved songs", "${settings.progress.recordings.size}")
         }
         SectionLabel("For grown-ups")
         Card {
@@ -105,7 +107,7 @@ private fun Card(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun InstrumentRow(app: AppViewModel) {
+private fun InstrumentRow(app: AppViewModel, settings: AppSettings) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -116,9 +118,9 @@ private fun InstrumentRow(app: AppViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Instrument", fontFamily = Nunito, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
-            EmojiText(app.instrument.emoji, 16.sp)
+            EmojiText(settings.instrument.emoji, 16.sp)
             Text(
-                "  ${app.instrument.title}",
+                "  ${settings.instrument.title}",
                 fontFamily = Nunito,
                 color = Ink,
             )
@@ -141,7 +143,7 @@ private fun InstrumentRow(app: AppViewModel) {
 }
 
 @Composable
-private fun LabelPicker(app: AppViewModel) {
+private fun LabelPicker(app: AppViewModel, settings: AppSettings) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -149,25 +151,33 @@ private fun LabelPicker(app: AppViewModel) {
             .background(Color(0xFFE7E7EA))
             .padding(4.dp),
     ) {
-        LabelStyle.entries.forEach { style ->
-            val selected = app.labelStyle == style
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(if (selected) Color.White else Color.Transparent)
-                    .clickable { app.chooseLabelStyle(style) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    style.title,
-                    fontFamily = Nunito,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = Ink,
-                )
-            }
+        for (style in LabelStyle.entries) {
+            LabelOption(
+                title = style.title,
+                selected = settings.labelStyle == style,
+                onClick = { app.chooseLabelStyle(style) },
+            )
         }
+    }
+}
+
+@Composable
+private fun RowScope.LabelOption(title: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .weight(1f)
+            .clip(CircleShape)
+            .background(if (selected) Color.White else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title,
+            fontFamily = Nunito,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = Ink,
+        )
     }
 }
 
