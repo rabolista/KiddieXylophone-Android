@@ -36,6 +36,10 @@ fun KiddieApp(launch: LaunchConfig) {
     val songs = viewModel<SongPlayViewModel>(factory = SongPlayViewModel.factory(app))
     val echo = viewModel<EchoViewModel>(factory = EchoViewModel.factory(app))
 
+    // Read the shared snapshot here so whichever tab is on screen recomposes when the
+    // instrument, labels, or scores change. The chips and Settings cannot drift apart.
+    val settings = app.settings
+
     var tabName by rememberSaveable { mutableStateOf(launch.tab.name) }
     var songId by rememberSaveable { mutableStateOf(launch.songId) }
     val tab = AppTab.valueOf(tabName)
@@ -67,14 +71,15 @@ fun KiddieApp(launch: LaunchConfig) {
                     .padding(bottom = 12.dp),
             ) {
                 when (tab) {
-                    AppTab.Play -> FreePlayScreen(app, play)
+                    AppTab.Play -> FreePlayScreen(app, play, settings)
                     AppTab.Songs -> {
                         val open = songId
                         if (open == null) {
-                            SongsScreen(app) { songId = it.id }
+                            SongsScreen(settings) { songId = it.id }
                         } else {
                             SongPlayScreen(
                                 app,
+                                settings,
                                 Song.byId(open),
                                 songs,
                                 onBack = {
@@ -84,8 +89,8 @@ fun KiddieApp(launch: LaunchConfig) {
                             )
                         }
                     }
-                    AppTab.Echo -> EchoScreen(app, echo)
-                    AppTab.Settings -> SettingsScreen(app)
+                    AppTab.Echo -> EchoScreen(app, echo, settings)
+                    AppTab.Settings -> SettingsScreen(app, settings)
                 }
             }
         }

@@ -1,6 +1,6 @@
 # Kiddie Xylophone for Android
 
-A native Android port of [Kiddie Xylophone](https://github.com/rabolista/KiddieXylophone) for phones and tablets. Eight rainbow bars from low C to high C, four sounds synthesized in the app, eight play-along songs, an Echo memory game, and a tune recorder. Nothing is collected, and the app does not use the network.
+A native Android port of [Kiddie Xylophone](https://github.com/rabolista/KiddieXylophone) for phones and tablets. Eight rainbow bars from low C to high C, four sounds synthesized in the app, eight play-along songs, an Echo memory game, and a tune recorder. Nothing is collected, and the app does not use the network. The privacy policy is in [PRIVACY_POLICY.md](PRIVACY_POLICY.md). The app does not link to it.
 
 - Package: `com.rabolista.kiddiexylophone`
 - Version: 7.0 (versionCode 1)

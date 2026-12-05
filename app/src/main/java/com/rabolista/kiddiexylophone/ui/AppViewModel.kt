@@ -12,12 +12,14 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.rabolista.kiddiexylophone.KiddieXylophoneApp
 import com.rabolista.kiddiexylophone.data.DeviceStore
 import com.rabolista.kiddiexylophone.data.StoredState
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.DemoData
 import com.rabolista.kiddiexylophone.model.Instrument
 import com.rabolista.kiddiexylophone.model.LabelStyle
 import com.rabolista.kiddiexylophone.model.Note
 import com.rabolista.kiddiexylophone.model.ProgressSnapshot
 import com.rabolista.kiddiexylophone.model.Recording
+import com.rabolista.kiddiexylophone.model.SettingsSnapshot
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,45 +28,51 @@ class AppViewModel(application: Application, private val demo: Boolean) : Androi
     private val store = DeviceStore(application)
     private val tones get() = getApplication<KiddieXylophoneApp>().tones
     private val persistMutex = Mutex()
-    private var loaded = false
-    private var dirty = false
+    private var snapshot = SettingsSnapshot(current = initialSettings(demo))
     private val litTokens = mutableMapOf<Int, Int>()
 
-    var instrument by mutableStateOf(Instrument.Xylophone)
-        private set
-    var labelStyle by mutableStateOf(LabelStyle.Letters)
+    /** Shared by every screen. Instrument, labels, and progress move together. */
+    var settings by mutableStateOf(initialSettings(demo))
         private set
     var lit by mutableStateOf(setOf<Int>())
         private set
-    var progress by mutableStateOf(if (demo) DemoData.progress() else ProgressSnapshot())
-        private set
+
+    val instrument get() = settings.instrument
+    val labelStyle get() = settings.labelStyle
+    val progress get() = settings.progress
 
     init {
-        viewModelScope.launch {
-            val stored = store.read()
-            if (!demo && !dirty) {
-                instrument = stored.instrument
-                labelStyle = stored.labelStyle
-                progress = stored.progress
+        if (demo) {
+            snapshot = snapshot.copy(loaded = true)
+        } else {
+            viewModelScope.launch {
+                val stored = store.read()
+                snapshot = snapshot.applyLoaded(stored.settings)
+                settings = snapshot.current
+                if (snapshot.dirty) persist()
             }
-            loaded = true
-            if (dirty && !demo) persist()
         }
     }
 
     fun label(note: Note): String? = labelStyle.label(note)
 
     fun setInstrument(value: Instrument, preview: Boolean) {
-        instrument = value
-        dirty = true
-        persist()
-        if (preview) tones.play(Note.all[4].frequency, value)
+        val next = snapshot.withInstrument(value)
+        if (next != snapshot) {
+            snapshot = next
+            settings = snapshot.current
+            persist()
+        }
+        if (preview) tones.play(Note.all[4].frequency, settings.instrument)
     }
 
     fun chooseLabelStyle(value: LabelStyle) {
-        labelStyle = value
-        dirty = true
-        persist()
+        val next = snapshot.withLabelStyle(value)
+        if (next != snapshot) {
+            snapshot = next
+            settings = snapshot.current
+            persist()
+        }
     }
 
     fun strike(index: Int, lightForMs: Long = 250) {
@@ -80,44 +88,46 @@ class AppViewModel(application: Application, private val demo: Boolean) : Androi
     }
 
     fun recordStars(songId: String, count: Int) {
-        progress = progress.recordStars(songId, count)
-        dirty = true
-        persist()
+        updateProgress { it.recordStars(songId, count) }
     }
 
     fun recordEcho(score: Int) {
-        progress = progress.recordEcho(score)
-        dirty = true
-        persist()
+        updateProgress { it.recordEcho(score) }
     }
 
     fun saveRecording(recording: Recording) {
-        progress = progress.save(recording)
-        dirty = true
-        persist()
+        updateProgress { it.save(recording) }
     }
 
     fun deleteRecording(id: String) {
-        progress = progress.delete(id)
-        dirty = true
-        persist()
+        updateProgress { it.delete(id) }
     }
 
     fun renameRecording(id: String, name: String) {
-        progress = progress.rename(id, name)
-        dirty = true
+        updateProgress { it.rename(id, name) }
+    }
+
+    private fun updateProgress(transform: (ProgressSnapshot) -> ProgressSnapshot) {
+        val next = snapshot.withProgress(transform(snapshot.current.progress))
+        if (next == snapshot) return
+        snapshot = next
+        settings = snapshot.current
         persist()
     }
 
     private fun persist() {
-        if (demo || !loaded) return
-        val snapshot = StoredState(instrument, labelStyle, progress)
+        if (demo || !snapshot.loaded) return
+        val toWrite = StoredState(snapshot.current)
         viewModelScope.launch {
-            persistMutex.withLock { store.write(snapshot) }
+            persistMutex.withLock { store.write(toWrite) }
         }
     }
 
     companion object {
+        private fun initialSettings(demo: Boolean) = AppSettings(
+            progress = if (demo) DemoData.progress() else ProgressSnapshot(),
+        )
+
         fun factory(demo: Boolean): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 val application = checkNotNull(

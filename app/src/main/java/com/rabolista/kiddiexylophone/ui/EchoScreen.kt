@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.EchoGame
 import com.rabolista.kiddiexylophone.model.EchoLevel
 import com.rabolista.kiddiexylophone.model.EchoPhase
@@ -38,7 +39,7 @@ import com.rabolista.kiddiexylophone.ui.theme.Muted
 import com.rabolista.kiddiexylophone.ui.theme.Nunito
 
 @Composable
-fun EchoScreen(app: AppViewModel, echo: EchoViewModel) {
+fun EchoScreen(app: AppViewModel, echo: EchoViewModel, settings: AppSettings) {
     val state = echo.state
     Column(
         Modifier
@@ -49,7 +50,7 @@ fun EchoScreen(app: AppViewModel, echo: EchoViewModel) {
         Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
             Text("Echo Game", fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Ink)
         }
-        Scoreboard(EchoGame.displayedScore(state), app.progress.bestEcho)
+        Scoreboard(EchoGame.displayedScore(state), settings.progress.bestEcho)
         Text(
             state.message,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -61,6 +62,7 @@ fun EchoScreen(app: AppViewModel, echo: EchoViewModel) {
         )
         XylophoneView(
             app = app,
+            labelStyle = settings.labelStyle,
             enabled = EchoGame.inputEnabled(state),
             dimmed = EchoGame.dimmed(state),
             onStrike = echo::tap,

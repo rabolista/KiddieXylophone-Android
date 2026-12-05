@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.Text
+import com.rabolista.kiddiexylophone.model.LabelStyle
 import com.rabolista.kiddiexylophone.model.Note
 import com.rabolista.kiddiexylophone.ui.theme.Nunito
 import com.rabolista.kiddiexylophone.ui.theme.RailBrown
@@ -67,6 +68,7 @@ import kotlin.math.max
 @Composable
 fun XylophoneView(
     app: AppViewModel,
+    labelStyle: LabelStyle,
     modifier: Modifier = Modifier,
     hint: Int? = null,
     enabled: Boolean = true,
@@ -150,6 +152,7 @@ fun XylophoneView(
                     val fraction = 1f - note.id * 0.065f
                     Bar(
                         app = app,
+                        labelStyle = labelStyle,
                         note = note,
                         hint = hint == note.id,
                         pulse = pulse,
@@ -169,6 +172,7 @@ fun XylophoneView(
 @Composable
 private fun Bar(
     app: AppViewModel,
+    labelStyle: LabelStyle,
     note: Note,
     hint: Boolean,
     pulse: Float,
@@ -238,7 +242,7 @@ private fun Bar(
         ) {
             Peg(peg)
             Spacer(Modifier.weight(1f))
-            val label = app.label(note)
+            val label = labelStyle.label(note)
             if (label != null) {
                 Text(
                     text = label,

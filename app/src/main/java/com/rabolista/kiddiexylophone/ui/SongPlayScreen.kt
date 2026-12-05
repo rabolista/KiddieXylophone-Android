@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.Note
 import com.rabolista.kiddiexylophone.model.Song
 import com.rabolista.kiddiexylophone.model.SongPhase
@@ -61,6 +62,7 @@ import kotlin.math.sin
 @Composable
 fun SongPlayScreen(
     app: AppViewModel,
+    settings: AppSettings,
     song: Song,
     play: SongPlayViewModel,
     onBack: () -> Unit,
@@ -133,11 +135,12 @@ fun SongPlayScreen(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                StarsView(app.progress.stars[song.id] ?: 0)
+                StarsView(settings.progress.stars[song.id] ?: 0)
             }
-            NoteStrip(app, song, state.position, Modifier.padding(top = 8.dp))
+            NoteStrip(settings, song, state.position, Modifier.padding(top = 8.dp))
             XylophoneView(
                 app = app,
+                labelStyle = settings.labelStyle,
                 hint = SongPlay.hint(state, song.notes),
                 enabled = SongPlay.inputEnabled(state),
                 onStrike = { play.tap(song, it) },
@@ -162,7 +165,7 @@ fun SongPlayScreen(
 }
 
 @Composable
-private fun NoteStrip(app: AppViewModel, song: Song, position: Int, modifier: Modifier = Modifier) {
+private fun NoteStrip(settings: AppSettings, song: Song, position: Int, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(position) {
         listState.animateScrollToItem((position - 2).coerceAtLeast(0))
@@ -187,7 +190,7 @@ private fun NoteStrip(app: AppViewModel, song: Song, position: Int, modifier: Mo
                     .background(note.color.asColor().copy(alpha = if (index < position) 0.3f else 1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                val label = app.label(note)
+                val label = settings.labelStyle.label(note)
                 if (!label.isNullOrEmpty()) {
                     Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = Nunito)
                 }

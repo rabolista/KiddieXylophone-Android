@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.BoxWithConstraints
+import com.rabolista.kiddiexylophone.model.AppSettings
 import com.rabolista.kiddiexylophone.model.Song
 import com.rabolista.kiddiexylophone.ui.theme.EmojiText
 import com.rabolista.kiddiexylophone.ui.theme.Ink
@@ -36,7 +37,7 @@ import com.rabolista.kiddiexylophone.ui.theme.StarGold
 import com.rabolista.kiddiexylophone.ui.theme.StarsView
 
 @Composable
-fun SongsScreen(app: AppViewModel, onOpen: (Song) -> Unit) {
+fun SongsScreen(settings: AppSettings, onOpen: (Song) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize()) {
@@ -54,7 +55,7 @@ fun SongsScreen(app: AppViewModel, onOpen: (Song) -> Unit) {
             ) {
                 Icon(Icons.Rounded.Star, contentDescription = null, tint = StarGold, modifier = Modifier.height(18.dp))
                 Text(
-                    "  ${app.progress.totalStars} of ${Song.all.size * 3} stars",
+                    "  ${settings.progress.totalStars} of ${Song.all.size * 3} stars",
                     fontFamily = Nunito,
                     fontWeight = FontWeight.Bold,
                     color = Ink,
@@ -70,7 +71,7 @@ fun SongsScreen(app: AppViewModel, onOpen: (Song) -> Unit) {
                 items(Song.all, key = { it.id }) { song ->
                     SongCard(
                         song = song,
-                        stars = app.progress.stars[song.id] ?: 0,
+                        stars = settings.progress.stars[song.id] ?: 0,
                         wide = wide,
                         onClick = { onOpen(song) },
                     )
