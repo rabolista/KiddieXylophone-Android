@@ -1,0 +1,93 @@
+package com.rabolista.kiddiexylophone.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rabolista.kiddiexylophone.model.Song
+import com.rabolista.kiddiexylophone.ui.theme.AppTab
+import com.rabolista.kiddiexylophone.ui.theme.KidTabBar
+import com.rabolista.kiddiexylophone.ui.theme.PlayfulBackground
+
+data class LaunchConfig(
+    val tab: AppTab = AppTab.Play,
+    val songId: String? = null,
+    val demo: Boolean = false,
+    val songPreview: Boolean = false,
+    val echoPreview: Boolean = false,
+)
+
+@Composable
+fun KiddieApp(launch: LaunchConfig) {
+    val app = viewModel<AppViewModel>(factory = AppViewModel.factory(launch.demo))
+    val play = viewModel<FreePlayViewModel>(factory = FreePlayViewModel.factory(app))
+    val songs = viewModel<SongPlayViewModel>(factory = SongPlayViewModel.factory(app))
+    val echo = viewModel<EchoViewModel>(factory = EchoViewModel.factory(app))
+
+    var tabName by rememberSaveable { mutableStateOf(launch.tab.name) }
+    var songId by rememberSaveable { mutableStateOf(launch.songId) }
+    val tab = AppTab.valueOf(tabName)
+
+    LaunchedEffect(launch.songPreview, launch.echoPreview) {
+        if (launch.songPreview) songs.previewPlaying(Song.byId("twinkle"), position = 2)
+        if (launch.echoPreview) echo.previewYourTurn()
+    }
+
+    BackHandler(enabled = tab == AppTab.Songs && songId != null) {
+        songs.abandon()
+        songId = null
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        PlayfulBackground(Modifier.fillMaxSize())
+        Scaffold(
+            containerColor = Color.Transparent,
+            bottomBar = {
+                KidTabBar(selected = tab) { chosen ->
+                    tabName = chosen.name
+                }
+            },
+        ) { padding ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(bottom = 12.dp),
+            ) {
+                when (tab) {
+                    AppTab.Play -> FreePlayScreen(app, play)
+                    AppTab.Songs -> {
+                        val open = songId
+                        if (open == null) {
+                            SongsScreen(app) { songId = it.id }
+                        } else {
+                            SongPlayScreen(
+                                app,
+                                Song.byId(open),
+                                songs,
+                                onBack = {
+                                    songs.abandon()
+                                    songId = null
+                                },
+                            )
+                        }
+                    }
+                    AppTab.Echo -> EchoScreen(app, echo)
+                    AppTab.Settings -> SettingsScreen(app)
+                }
+            }
+        }
+    }
+}
