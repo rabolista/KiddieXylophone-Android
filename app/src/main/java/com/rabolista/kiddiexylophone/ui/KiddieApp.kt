@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rabolista.kiddiexylophone.ads.AdPlacement
+import com.rabolista.kiddiexylophone.ads.AdScreen
+import com.rabolista.kiddiexylophone.model.EchoPhase
 import com.rabolista.kiddiexylophone.model.Song
 import com.rabolista.kiddiexylophone.ui.theme.AppTab
 import com.rabolista.kiddiexylophone.ui.theme.KidTabBar
@@ -54,6 +57,19 @@ fun KiddieApp(launch: LaunchConfig) {
         songId = null
     }
 
+    val adScreen = when (tab) {
+        AppTab.Play -> AdScreen.Play
+        AppTab.Songs -> if (songId == null) AdScreen.Songs else AdScreen.SongPlay
+        AppTab.Echo -> AdScreen.Echo
+        AppTab.Settings -> AdScreen.Settings
+    }
+    val echoInProgress = echo.state.phase == EchoPhase.Showing || echo.state.phase == EchoPhase.YourTurn
+    val showBanner = AdPlacement.showBanner(
+        screen = adScreen,
+        recording = play.isRecording,
+        echoInProgress = echoInProgress,
+    )
+
     Box(Modifier.fillMaxSize()) {
         PlayfulBackground(Modifier.fillMaxSize())
         Scaffold(
@@ -75,7 +91,7 @@ fun KiddieApp(launch: LaunchConfig) {
                     AppTab.Songs -> {
                         val open = songId
                         if (open == null) {
-                            SongsScreen(settings) { songId = it.id }
+                            SongsScreen(settings, showBanner = showBanner) { songId = it.id }
                         } else {
                             SongPlayScreen(
                                 app,
@@ -90,7 +106,7 @@ fun KiddieApp(launch: LaunchConfig) {
                         }
                     }
                     AppTab.Echo -> EchoScreen(app, echo, settings)
-                    AppTab.Settings -> SettingsScreen(app, settings)
+                    AppTab.Settings -> SettingsScreen(app, settings, showBanner = showBanner)
                 }
             }
         }

@@ -26,6 +26,42 @@ fun keystoreConfigured(): Boolean {
     return rootProject.file(store).isFile
 }
 
+// Real AdMob IDs live only in admob.properties. Debug builds ignore them.
+val admobPropertiesFile = rootProject.file("admob.properties")
+val admobProperties = Properties()
+if (admobPropertiesFile.exists()) {
+    admobProperties.load(FileInputStream(admobPropertiesFile))
+}
+
+val googleTestAppId = "ca-app-pub-3940256099942544~3347511713"
+val googleTestBannerId = "ca-app-pub-3940256099942544/6300978111"
+val releaseAdmobAppId = admobProperties.getProperty("admobAppId")?.trim().orEmpty()
+val releaseBannerAdUnitId = admobProperties.getProperty("bannerAdUnitId")?.trim().orEmpty()
+
+fun isGoogleTestAdId(id: String): Boolean = id.contains("3940256099942544")
+
+fun requireReleaseAdMobIds() {
+    val problems = mutableListOf<String>()
+    if (releaseAdmobAppId.isEmpty()) {
+        problems += "admobAppId is missing"
+    } else if (isGoogleTestAdId(releaseAdmobAppId) || !releaseAdmobAppId.startsWith("ca-app-pub-") || !releaseAdmobAppId.contains("~")) {
+        problems += "admobAppId is not a real AdMob app ID"
+    }
+    if (releaseBannerAdUnitId.isEmpty()) {
+        problems += "bannerAdUnitId is missing"
+    } else if (isGoogleTestAdId(releaseBannerAdUnitId) || !releaseBannerAdUnitId.startsWith("ca-app-pub-") || !releaseBannerAdUnitId.contains("/")) {
+        problems += "bannerAdUnitId is not a real AdMob banner ad unit ID"
+    }
+    if (problems.isNotEmpty()) {
+        throw GradleException(
+            "Release builds need real AdMob IDs in admob.properties. " +
+                problems.joinToString("; ") +
+                ". Debug builds use Google's public test IDs. " +
+                "Do not invent IDs, and do not ship Google test IDs.",
+        )
+    }
+}
+
 android {
     namespace = "com.rabolista.kiddiexylophone"
     // Play's floor for new apps (Aug 31, 2026) is target API 36. Current Jetpack
@@ -36,8 +72,10 @@ android {
         applicationId = "com.rabolista.kiddiexylophone"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "7.0"
+        versionCode = 2
+        versionName = "7.1"
+        manifestPlaceholders["admobAppId"] = googleTestAppId
+        buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$googleTestBannerId\"")
     }
 
     signingConfigs {
@@ -52,8 +90,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["admobAppId"] = googleTestAppId
+            buildConfigField("String", "ADMOB_BANNER_AD_UNIT_ID", "\"$googleTestBannerId\"")
+        }
         release {
             isMinifyEnabled = false
+            manifestPlaceholders["admobAppId"] = releaseAdmobAppId.ifEmpty { "missing-admob-app-id" }
+            buildConfigField(
+                "String",
+                "ADMOB_BANNER_AD_UNIT_ID",
+                "\"${releaseBannerAdUnitId.ifEmpty { "missing-banner-ad-unit-id" }}\"",
+            )
             if (keystoreConfigured()) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -84,6 +132,17 @@ android {
     }
 }
 
+tasks.configureEach {
+    val releaseTask = name == "assembleRelease" ||
+        name == "bundleRelease" ||
+        name == "packageRelease" ||
+        name.startsWith("assembleRelease") ||
+        name.startsWith("bundleRelease")
+    if (releaseTask) {
+        doFirst { requireReleaseAdMobIds() }
+    }
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.10.1")
@@ -97,6 +156,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    // Families Self-Certified Ads SDK Program: play-services-ads 19.0.0 or later.
+    // 25.5.0 is the newest release whose Kotlin metadata still compiles with this
+    // project's Kotlin 2.2.21. 25.6.0 was built with Kotlin 2.4 metadata.
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
