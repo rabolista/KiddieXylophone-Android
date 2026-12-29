@@ -37,7 +37,7 @@ import com.rabolista.kiddiexylophone.ui.theme.StarGold
 import com.rabolista.kiddiexylophone.ui.theme.StarsView
 
 @Composable
-fun SongsScreen(settings: AppSettings, onOpen: (Song) -> Unit) {
+fun SongsScreen(settings: AppSettings, showBanner: Boolean, onOpen: (Song) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize()) {
@@ -60,6 +60,9 @@ fun SongsScreen(settings: AppSettings, onOpen: (Song) -> Unit) {
                     fontWeight = FontWeight.Bold,
                     color = Ink,
                 )
+            }
+            if (showBanner) {
+                FamilyBannerAd()
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(if (wide) 280.dp else 160.dp),

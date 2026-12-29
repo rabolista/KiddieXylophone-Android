@@ -43,7 +43,7 @@ import com.rabolista.kiddiexylophone.ui.theme.Muted
 import com.rabolista.kiddiexylophone.ui.theme.Nunito
 
 @Composable
-fun SettingsScreen(app: AppViewModel, settings: AppSettings) {
+fun SettingsScreen(app: AppViewModel, settings: AppSettings, showBanner: Boolean) {
     Column(
         Modifier
             .fillMaxSize()
@@ -58,6 +58,9 @@ fun SettingsScreen(app: AppViewModel, settings: AppSettings) {
             color = Ink,
             modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
         )
+        if (showBanner) {
+            FamilyBannerAd()
+        }
         SectionLabel("Sound")
         Card {
             InstrumentRow(app, settings)
@@ -73,7 +76,7 @@ fun SettingsScreen(app: AppViewModel, settings: AppSettings) {
         SectionLabel("For grown-ups")
         Card {
             Text(
-                "Kiddie Xylophone has no ads, no in-app purchases and no links out of the app. It collects no data: stars, scores and recordings stay on this device.",
+                "Songs and Settings can show a small banner ad, kept away from the xylophone bars and game controls. Ads are treated as child-directed, limited to a G rating, and not personalized. Google's ad service may receive an IP address, ad interactions, diagnostic data, and an app identifier. The advertising ID is not used. Stars, scores and recordings stay on this device. There are no in-app purchases and no links out of the app. Music still works without internet.",
                 fontFamily = Nunito,
                 color = Muted,
                 fontSize = 15.sp,
