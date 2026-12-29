@@ -53,7 +53,8 @@ This update adds a child-directed AdMob banner. Every Play Console answer that p
 > • Ads are child-directed, G-rated, and not personalized
 > • No ads on Play, song play-along, Echo, or while recording
 > • No in-app purchases
-> • No links out of the app
+> • The music features have no links out of the app, but tapping an ad may open a website or app store
+> • Google's ad service may receive an app identifier or other device identifiers
 > • No account and no sign-in
 > • Stars, scores and recordings stay on the device
 > • Music works without internet

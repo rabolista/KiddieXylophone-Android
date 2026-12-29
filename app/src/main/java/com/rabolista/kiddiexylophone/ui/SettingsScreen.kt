@@ -76,7 +76,7 @@ fun SettingsScreen(app: AppViewModel, settings: AppSettings, showBanner: Boolean
         SectionLabel("For grown-ups")
         Card {
             Text(
-                "Songs and Settings can show a small banner ad, kept away from the xylophone bars and game controls. Ads are treated as child-directed, limited to a G rating, and not personalized. Google's ad service may receive an IP address, ad interactions, diagnostic data, and an app identifier. The advertising ID is not used. Stars, scores and recordings stay on this device. There are no in-app purchases and no links out of the app. Music still works without internet.",
+                "Songs and Settings can show a small banner ad, kept away from the xylophone bars and game controls. Ads are treated as child-directed, limited to a G rating, and not personalized. Google's ad service may receive an IP address, ad interactions, diagnostic data, and an app identifier or other device identifiers. The advertising ID is not used. Stars, scores and recordings stay on this device. There are no in-app purchases. The music features have no links out of the app, but tapping an ad may open a website or app store. Music still works without internet.",
                 fontFamily = Nunito,
                 color = Muted,
                 fontSize = 15.sp,
